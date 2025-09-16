@@ -1,0 +1,97 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void compressFile(const char *inputFile, const char *outputFile) {
+    FILE *in = fopen(inputFile, "r");
+    FILE *out = fopen(outputFile, "w");
+
+    if (!in || !out) {
+        printf("Error: Could not open file.\n");
+        return;
+    }
+
+    int ch, prev, count = 1;
+    prev = fgetc(in);
+
+    if (prev == EOF) {
+        printf("Input file is empty.\n");
+        fclose(in);
+        fclose(out);
+        return;
+    }
+
+    while ((ch = fgetc(in)) != EOF) {
+        if (ch == prev) {
+            count++;
+        } else {
+            fprintf(out, "%c%d", prev, count);
+            prev = ch;
+            count = 1;
+        }
+    }
+    fprintf(out, "%c%d", prev, count);
+
+    fclose(in);
+    fclose(out);
+
+    printf("File compressed successfully! Saved as %s\n", outputFile);
+}
+
+void decompressFile(const char *inputFile, const char *outputFile) {
+    FILE *in = fopen(inputFile, "r");
+    FILE *out = fopen(outputFile, "w");
+
+    if (!in || !out) {
+        printf("Error: Could not open file.\n");
+        return;
+    }
+
+    int ch;
+    while ((ch = fgetc(in)) != EOF) {
+        if (ch == '\n' || ch == '\r')
+            continue;
+
+        int count = 0;
+        char numStr[20];
+        int i = 0;
+
+        while ((ch = fgetc(in)) != EOF && ch >= '0' && ch <= '9') {
+            numStr[i++] = (char)ch;
+        }
+        numStr[i] = '\0';
+        count = atoi(numStr);
+
+        for (int j = 0; j < count; j++) {
+            fputc((char)numStr[0] ? *(numStr - i - 1) : ch, out);
+        }
+
+        if (ch != EOF)
+            ungetc(ch, in);
+    }
+
+    fclose(in);
+    fclose(out);
+
+    printf("File decompressed successfully! Saved as %s\n", outputFile);
+}
+
+int main(int argc, char *argv[]) {
+    if (argc != 4) {
+        printf("Usage:\n");
+        printf("  To compress:   %s compress input.txt compressed.rle\n", argv[0]);
+        printf("  To decompress: %s decompress compressed.rle output.txt\n", argv[0]);
+        return 1;
+    }
+
+    if (strcmp(argv[1], "compress") == 0) {
+        compressFile(argv[2], argv[3]);
+    } else if (strcmp(argv[1], "decompress") == 0) {
+        decompressFile(argv[2], argv[3]);
+    } else {
+        printf("Invalid command! Use 'compress' or 'decompress'.\n");
+        return 1;
+    }
+
+    return 0;
+}
